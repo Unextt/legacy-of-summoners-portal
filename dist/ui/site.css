@@ -318,3 +318,16 @@ dialog::backdrop{background:#0b0806cc}
 .gear-control{min-width:0;background:#19150f;border:1px solid var(--line);padding:7px}
 .gear-minors{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin-top:5px}
 .gear-minors .build-field:first-child{grid-column:span 2}
+
+.masthead nav .menu-play{display:none}
+.class-panel header{grid-template-columns:135px minmax(0,1fr)}
+.class-panel .profession-preview{height:135px;position:relative;background:radial-gradient(ellipse,#44342a,#201911 64%,#17130f);border:1px solid var(--line);overflow:hidden}
+.class-panel header .profession-preview > img{width:100%;height:100%;object-fit:contain;background:none;border:0}
+.profession-emblem{position:absolute;inset:auto 5px 5px auto;width:32px;height:32px}
+.class-panel header .profession-emblem img,.class-panel .entry-art .profession-emblem img{width:100%;height:100%;inset:0;background:#19140f;border:1px solid var(--line);object-fit:contain}
+.class-panel .profession-requirement{font-size:.875rem;color:var(--gold-light);margin:4px 0}
+@media(max-width:875px){.masthead nav[data-open=true] .menu-play{display:grid;color:var(--gold-light)}}
+@media(max-width:580px){.class-panel header{grid-template-columns:96px minmax(0,1fr)}.class-panel .profession-preview{height:110px}}
+
+.race-panel .entry-art{height:81px;aspect-ratio:auto}
+.race-panel .entry-art img{width:64px;height:64px;inset:auto}

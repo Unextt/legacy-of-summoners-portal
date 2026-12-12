@@ -110,7 +110,7 @@ export function details(D,section,x) {
   if(section==='classes'){
     const race=D.races.find(r=>r.id===x.id),path=D.classes.find(p=>p.id===x.id||p.specs.some(s=>s.id===x.id));
     const spec=path?.id!==x.id&&!race;
-    summary=para(x.desc)+(path?rows([['Класс',path.name],['Порог героя',spec?D.specLevel:D.classLevel],['Порог профессии',spec?D.specJob:D.classJob]]):'');
+    summary=para(x.desc)+(path?rows([['Класс',path.name],['Уровень героя',x.level],['Уровень профессии (JLv)',x.job]]):'');
     body=block('Активные навыки',skillList(race?.skills??D.skills.filter(s=>spec?s.spec===x.id||s.path===path.id:s.path===x.id)))+
       block('Пассивные навыки профессии',passiveList(D.passives.filter(a=>a.path===x.id||a.spec===x.id)))+
       block('Мастерство',passiveList(D.growth.filter(a=>a.owner===x.id)))+

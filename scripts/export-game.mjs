@@ -26,7 +26,7 @@ const assetManifest = {};
 
 assert(!git('status','--porcelain','--untracked-files=no'),'Source checkout contains tracked changes');
 const commit = git('rev-parse','HEAD');
-const { G, A, html, engine, version, subtitle, dropPool } = await loadGame(game);
+const { G, A, html, launch, engine, version, subtitle, dropPool } = await loadGame(game);
 const demo = G.fresh('Энциклопедия');
 const stock = G.fresh('Проверка ассортимента');
 stock.lv=G.MAX_LEVEL;
@@ -125,20 +125,36 @@ const mainArt = {
   evening:await asset('assets/city/panorama-3.webp'),
   horizon:await asset('assets/city/panorama-13.webp')
 };
+const galleryPath='qa/portal-gallery';
+const rendered=join(screenStage,galleryPath);
+console.log(execFileSync(process.execPath,[join(import.meta.dirname,'game-gallery.cjs'),game,rendered],{encoding:'utf8'}).trim());
+const launchPath=launch.match(/<a\s+href="([a-z0-9._/-]+[.]html)"[^>]*>Войти в игру<\/a>/i)?.[1];
+assert(launchPath&&!launchPath.startsWith('/')&&!launchPath.includes('..'),'Game launch URL changed');
+const gameRoot='https://unextt.github.io/legacy-of-summoners/';
+const {professions:readProfessions,races:readRaces}=JSON.parse(await readFile(join(rendered,'professions.json'),'utf8'));
+assert(readRaces.length===Object.keys(G.races).length,'Game race selection differs from engine');
 const raceCards=[];
-for(const r of expose(G.races)){
-  raceCards.push({...r,image:await asset('assets/r11art/race/'+r.id+'.webp',false),skills:await Promise.all(G.raceSlots.map(async id=>{
-    const a=G.racialSkill({...demo,race:r.id},id);
-    return {id,...a,image:await asset(A.skill(id),false)};
-  }))});
+for(const race of readRaces){
+  const r=G.races[race.id];
+  assert(r?.name===race.name&&race.summary&&race.description,'Game race card differs from engine: '+race.id);
+  raceCards.push({...r,id:race.id,desc:race.description,summary:race.summary,image:await asset(race.image),
+    skills:await Promise.all(G.raceSlots.map(async id=>{
+      const a=G.racialSkill({...demo,race:race.id},id);
+      return {id,...a,image:await asset(A.skill(id),false)};
+    }))});
+}
+
+async function classRecord(card,entry) {
+  assert(card.name===entry?.name&&card.description&&card.level>0&&card.job>0,'Game profession card differs from engine: '+card.id);
+  return {id:card.id,name:card.name,desc:card.description,image:await asset(card.image),emblem:await asset(card.emblem),
+    level:card.level,job:card.job};
 }
 const classCards=[];
-for(const p of expose(G.paths)){
-  const specs=[];
-  for(const id of p.specs){
-    specs.push({id,...G.specs[id],image:await asset('assets/r11art/portrait/'+id+'.webp',false)});
-  }
-  classCards.push({...p,specs,image:await asset('assets/r11art/portrait/'+p.id+'.webp')});
+for(const card of readProfessions){
+  const gameClass=G.paths[card.id];
+  assert(gameClass && gameClass.specs.every((id,i)=>card.specs[i]?.id===id)&&card.specs.length===gameClass.specs.length,'Game specialization list differs from engine: '+card.id);
+  const specs=await Promise.all(card.specs.map(spec=>classRecord(spec,G.specs[spec.id])));
+  classCards.push({...await classRecord(card,gameClass),specs});
 }
 const skills=[];
 for(const a of expose(G.skills)) skills.push({...a,image:await asset(A.skill(a.id),false)});
@@ -261,8 +277,6 @@ for(const zone of zones)for(const kind of Object.keys(G.City.parcelKinds)){
 }
 
 const screens=[];
-const galleryPath='qa/portal-gallery';
-console.log(execFileSync(process.execPath,[join(import.meta.dirname,'game-gallery.cjs'),game,join(screenStage,galleryPath)],{encoding:'utf8'}).trim());
 for(const [file,name] of [
   ['entry','Стартовый экран'],
   ['battle','Бой с Князем тумана'],
@@ -280,7 +294,7 @@ for(const ref of news.publishedHistory){
 }
 const data={
   schema:1,version,subtitle,commit,syncedAt:new Date().toISOString(),engineHash:sha(engine),
-  gameUrl:'https://unextt.github.io/legacy-of-summoners/',mainArt,screens,
+  gameUrl:new URL(launchPath,gameRoot).href, installUrl:gameRoot, mainArt,screens,
   maxLevel:G.MAX_LEVEL, riftUnlock:G.Rifts.unlock, classLevel:G.pathLevel(demo),classJob:G.pathJob(demo),specLevel:G.specLevel(demo),specJob:G.specJob(demo),
   limits:{offline:G.OFFLINE_LIMIT,trade:G.TRADE_OFFLINE_LIMIT,pets:G.PET_LIMIT,inventory:G.ITEM_LIMIT},
   races:raceCards,classes:classCards,skills,passives:expose(G.PM.catalog),growth:Object.entries(G.growthCatalog).map(([id,row])=>({...row,owner:row.id,id})),pets,

@@ -30,6 +30,12 @@ const screens=[['entry','entry'],['battle','combat'],['inventory','inventory'],[
       page.on('pageerror',error=>errors.push(error.message));
       await page.goto(origin+runtime);
       await page.locator('body[data-ui21-section="entry"]').waitFor({state:'attached'});
+      const races=await page.evaluate(()=>Array.from(document.querySelectorAll('.race-card[data-race]'),card=>{
+        const info=document.getElementById('race-detail-'+card.dataset.race);
+        return {id:card.dataset.race,name:card.querySelector('b').textContent.trim(),
+          summary:card.querySelector('small').textContent.trim(),description:info.textContent.slice(info.querySelector('b').textContent.length).trim(),
+          image:card.querySelector('.race-art img')?.getAttribute('src')};
+      }));
       for(const [id,section] of screens){
         if(section!=='entry'){
           await page.evaluate(screen=>{
@@ -85,8 +91,35 @@ const screens=[['entry','entry'],['battle','combat'],['inventory','inventory'],[
         });
         await page.screenshot({path:path.join(destination,id+'.png'),animations:'disabled'});
       }
+      const professions=await page.evaluate(()=>{
+        function choices(pathId=null){
+          s=G.fresh('Искатель','shadow');
+          s.path=pathId;
+          s.lv=G.MAX_LEVEL;
+          s.jlv=G.jobCap(s);
+          tab='skills';
+          render();
+          return Array.from(document.querySelectorAll('.profession-choice-card'),card=>{
+            const content=card.querySelector('.profession-choice-content');
+            const tier=content.querySelector('.profession-choice-requirement').textContent.match(/Ур[.]\s*(\d+)\s*·\s*JLv\s*(\d+)/);
+            if(!tier)throw Error('Unrecognized profession requirement: '+card.dataset.profession);
+            return {
+              id:card.dataset.profession,
+              name:content.querySelector('.profession-choice-heading b').textContent.trim(),
+              description:content.querySelector(':scope > small:not(.profession-choice-requirement)').textContent.trim(),
+              image:card.querySelector('.profession-choice-figure img')?.getAttribute('src'),
+              emblem:card.querySelector('.profession-choice-emblem img')?.getAttribute('src'),
+              level:Number(tier[1]),job:Number(tier[2])
+            };
+          });
+        }
+        const paths=choices();
+        if(paths.length!==Object.keys(G.paths).length)throw Error('Game profession menu differs from game data');
+        return paths.map(profession=>({...profession,specs:choices(profession.id)}));
+      });
+      await fs.writeFile(path.join(destination,'professions.json'),JSON.stringify({professions,races}));
       assert.deepEqual(errors,[]);
-      assert.deepEqual(failures,[]);
+      if(failures.length)throw Error('Missing game asset: '+failures.join(', '));
     }finally{await context.close();}
   }finally{await browser.close();}
   console.log('PASS '+screens.length+' screenshots from the verified game checkout');

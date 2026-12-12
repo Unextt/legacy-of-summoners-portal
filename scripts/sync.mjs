@@ -16,9 +16,11 @@ function run(command,args,cwd=root){
   if(result.error||result.status!==0)throw result.error??Error(command+' exited with '+result.status);
   return result.stdout.trim();
 }
+const probe=process.argv.includes('--probe');
 function changed(value,reason){
   console.log(reason);
-  return output?writeFile(output,'changed='+value+'\n',{flag:'a'}):undefined;
+  const key=probe?'build_needed':'changed';
+  return output?writeFile(output,key+'='+value+'\n',{flag:'a'}):undefined;
 }
 const {sha,runs}=await githubRuns();
 const release=selectRelease(sha,runs);
@@ -38,6 +40,10 @@ if(!process.argv.includes('--refresh')){
     await changed(false,'The verified deployment is already in the portal snapshot.');
     process.exit(0);
   }
+}
+if(probe){
+  await changed(true,'A new verified Pages revision can be assembled: '+sha);
+  process.exit(0);
 }
 await mkdir(work,{recursive:true});
 const temp=await mkdtemp(join(work,'sync-'));

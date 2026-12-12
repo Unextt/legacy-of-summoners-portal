@@ -16,7 +16,8 @@ for(const screen of D.screens){
   assert.equal(screen.version,D.version,'Screenshot version differs from the catalog');
   assert.match(screen.image,/^snapshot\/qa\/portal-gallery\/[^/]+\.png$/);
 }
-assert.equal(D.gameUrl,'https://unextt.github.io/legacy-of-summoners/');
+assert.equal(D.installUrl,'https://unextt.github.io/legacy-of-summoners/');
+assert.match(D.gameUrl,/^https:\/\/unextt[.]github[.]io\/legacy-of-summoners\/[a-z0-9._/-]+[.]html$/i);
 assert.ok(Number.isFinite(Date.parse(D.syncedAt)));
 assert.ok(Number.isFinite(D.riftUnlock)&&D.riftUnlock>=1);
 const manifest=D.assets;
@@ -52,7 +53,15 @@ for(const [key,expected] of [
   assert.equal(ids.size,D[key].length,'Duplicate id in '+key);
   for(const id of expected)assert.ok(ids.has(id),'Missing '+key+'/'+id);
 }
-for(const c of D.classes)assert.deepEqual(c.specs.map(s=>s.id),G.paths[c.id].specs);
+for(const c of D.classes){
+  assert.deepEqual(c.specs.map(s=>s.id),G.paths[c.id].specs);
+  for(const [card,isSpec] of [[c,false],...c.specs.map(s=>[s,true])]){
+    assert.equal(card.name,isSpec?G.specs[card.id].name:G.paths[card.id].name);
+    assert.ok(card.image&&card.emblem&&card.desc&&card.level>0&&card.job>0,'Missing published game UI fields: '+card.id);
+    assert.equal(card.job,isSpec?D.specJob:D.classJob);
+    assert.ok(card.level>=(isSpec?D.specLevel:D.classLevel));
+  }
+}
 for(const zone of D.zones){
   assert.ok(zone.enemies.every(id=>idSet(D.enemies).has(id))&&zone.dungeons.every(id=>idSet(D.dungeons).has(id)),zone.id);
 }

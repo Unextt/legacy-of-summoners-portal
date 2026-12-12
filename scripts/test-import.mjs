@@ -32,7 +32,7 @@ const replace=async(file,pattern,value)=>{
 };
 const run=(file,args,fail=false)=>{
   const result=spawnSync(process.execPath,[join(root,'scripts',file),...args],{cwd:root,encoding:'utf8'});
-  if(fail){assert.notEqual(result.status,0); assert.match(result.stderr,/ENOENT/);return;}
+  if(fail){assert.notEqual(result.status,0); assert.match(result.stderr,/Missing game asset: [^\n]*wolf_s1[.]webp|ENOENT[^\n]*wolf_s1[.]webp/);return;}
   assert.equal(result.status,0,result.stderr);
   console.log(result.stdout.trim());
 };
@@ -45,6 +45,7 @@ try{
   assert.ok(originalVersion,'Missing original game version');
   for(const name of ['index.html',engine,'sw.js'])await replace(name,new RegExp(originalVersion.replaceAll('.','\\.'),'g'),'V0.99.99');
   await replace(engine,"name:'Серый волк',icon:'🐺',atk:7","name:'Тестовый волк',icon:'🐺',atk:17");
+  await replace(engine,"const paths={mage:{name:'Маг'","const paths={mage:{name:'Тестовый маг'");
   await replace(engine,'Math.floor((100+(s.lv-1)*23','Math.floor((113+(s.lv-1)*23');
   await copyFile(join(fixture,'assets/pet-r134/skel/skel_s1.webp'),join(fixture,portrait));
   const sha=commit('Test game-only release');
@@ -64,6 +65,7 @@ try{
   const next=await json(candidate);
   assert.equal(next.version,'V0.99.99');
   assert.equal(next.pets.find(x=>x.id==='wolf').atk,17);
+  assert.equal(next.classes.find(x=>x.id==='mage').name,'Тестовый маг');
   const k=next.pets.find(x=>x.id==='wolf').stages[0].image.replace(/^snapshot\//,'');
   assert.notEqual(next.assets[k],old.assets[k]);
   assert.notEqual(next.engineHash,old.engineHash);

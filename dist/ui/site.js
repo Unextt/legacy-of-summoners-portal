@@ -1,4 +1,4 @@
-import { esc, num, chance, pct, stat, date, clock, clean, byName, image, option, href, link, related, compareTable, repoCommit } from './shared.js';
+import { esc, num, chance, pct, stat, date, clock, clean, byName, image, option, href, link, related, compareTable, repoCommit, setSnapshotRevision, snapshotAsset } from './shared.js';
 import { chestOdds, details, comparison } from './details.js';
 import { guides } from './guide.js';
 
@@ -14,7 +14,7 @@ const short={
 };
 const descriptions={
   codex:'Классы, питомцы, экипировка и противники опубликованной версии игры.',
-  classes:'Три профессии, их специализации, расовые навыки и пассивное мастерство.',
+  classes:'Расы, профессии, специализации и требования из игры.',
   skills:'Активные умения героя с требованиями, затратами маны и временем перезарядки.',
   pets:'Найдите спутника, изучите его способности и сравните с другими питомцами.',
   items:'Оружие, броня, аксессуары, крылья, реликвии и ресурсы.',
@@ -89,8 +89,8 @@ function home(){
   const D=db, wyrm=D.pets.find(x=>x.id==='wyrm')??D.pets.at(-1), summoner=D.classes.find(x=>x.id==='summoner')??D.classes[0];
   return '<section class="hero"><div class="shell hero-inner"><div class="hero-copy"><span class="kicker">Одиночная фэнтези-RPG</span>'+
     '<h1>Наследие<br><em>призывателей</em></h1><p>За стенами городов Эпохи скрываются древние силы. Выберите свой путь, приручите спутника и отправляйтесь за добычей в земли, где ещё помнят имена титанов.</p>'+
-    '<div class="hero-actions"><a class="button gold" href="'+esc(D.gameUrl)+'">Играть бесплатно</a><a class="button subdued" href="#/codex">Открыть энциклопедию</a></div>'+
-    '<small class="hero-platform">В браузере и на iPhone · доступна офлайн после установки</small></div><span class="scene-caption">'+esc(D.zones[2].city.name)+'</span></div></section>'+
+    '<div class="hero-actions"><a class="button gold" data-game-launch href="'+esc(D.gameUrl)+'" target="_blank" rel="noopener">Играть бесплатно</a><a class="button subdued" href="#/codex">Открыть энциклопедию</a></div>'+
+    '<small class="hero-platform">В браузере и на iPhone · <a class="plain-link" href="'+esc(D.installUrl)+'" target="_blank" rel="noopener">Установить для игры офлайн</a></small></div><span class="scene-caption">'+esc(D.zones[2].city.name)+'</span></div></section>'+
     '<a class="release-strip" href="#/news"><div class="shell"><span class="release-version">'+esc(D.version)+'</span><strong class="release-title">'+esc(D.subtitle)+'</strong><span class="release-more">Последнее обновление</span></div></a>'+
     '<section class="section"><div class="shell"><header class="section-head">'+title('Выберите свой путь','Мир Эпохи')+'<a class="button subdued" href="#/codex">Энциклопедия</a></header><div class="feature-grid">'+
     feature('classes','Классы и навыки',num(D.classes.length)+' профессии · '+num(D.classes.flatMap(p=>p.specs).length)+' специализаций',summoner.image,'Герой',true)+
@@ -119,12 +119,13 @@ function codex(){
 }
 const tierColor={'Обычный':'#cec0ac','Необычный':'#9ed0a0','Редкий':'#9ac7f3','Эпический':'#d6aaf8','Исключительный':'#d6aaf8','Легендарный':'#ecc482','Мифический':'#f3a29b'};
 function entry(section,x) {
-  const caption = x.rarity??x.category??x.region??(section==='boss-cards'?x.boss:x.city?.name??x.desc);
+  const caption = section==='classes'&&x.job?'JLv '+x.job:x.rarity??x.category??x.region??(section==='boss-cards'?x.boss:x.city?.name??x.summary??x.desc);
   const lvl=x.level??x.lv??x.unlock;
   const captionText=[caption,lvl?'ур. '+lvl:null].filter(Boolean).join(' · ');
+  const emblem=x.emblem?'<span class="profession-emblem">'+image(x.emblem)+'</span>':'';
   const fallback=x.ability?'К':section==='parcels'?'Н':'◇';
   return '<article class="entry"><button type="button" class="entry-open" data-entry="'+esc(section)+':'+esc(x.id)+'">'+
-    '<div class="entry-art">'+(image(x.image)||'<span class="type-fallback" aria-hidden="true">'+fallback+'</span>')+'</div>'+
+    '<div class="entry-art">'+(image(x.image)||'<span class="type-fallback" aria-hidden="true">'+fallback+'</span>')+emblem+'</div>'+
     '<div class="entry-text"><strong>'+esc(x.name)+'</strong>'+(captionText?'<small class="rarity"'+(tierColor[x.rarity]?' style="--rarity:'+tierColor[x.rarity]+'"':'')+'>'+esc(captionText)+'</small>':'')+'</div></button>'+
     (comparable.has(section)?'<button type="button" class="compare-pick" data-pick="'+esc(x.id)+'" aria-label="Сравнить '+esc(x.name)+'" aria-pressed="'+selections[section].includes(x.id)+'">'+(selections[section].includes(x.id)?'В сравнении':'Добавить к сравнению')+'</button>':'')+'</article>';
 }
@@ -137,9 +138,11 @@ function worldMap(){
 function classes(){
   const D=db;
   return intro('classes','codex')+body('classes',
-    routeTabs('classes',['classes','skills'])+'<div class="class-panel"><h2>Расы</h2><div class="deck">'+D.races.map(r=>entry('classes',r)).join('')+'</div></div>'+
-    D.classes.map(p=>'<section class="class-panel"><header>'+image(p.image)+'<div><h2>'+esc(p.name)+'</h2><p>'+esc(p.desc)+'</p><button class="button subdued" type="button" data-entry="classes:'+esc(p.id)+'">Навыки класса</button></div></header>'+
-      '<div class="catalog-grid">'+p.specs.map(r=>entry('classes',r)).join('')+'</div></section>').join(''));
+    routeTabs('classes',['classes','skills'])+D.classes.map(p=>'<section class="class-panel"><header><div class="profession-preview">'+image(p.image,p.name)+
+      '<span class="profession-emblem">'+image(p.emblem)+'</span></div><div><h2>'+esc(p.name)+'</h2><p>'+esc(p.desc)+'</p>'+
+      '<p class="profession-requirement">Ур. '+p.level+' · JLv '+p.job+'</p><button class="button subdued" type="button" data-entry="classes:'+esc(p.id)+'">Навыки класса</button></div></header>'+
+      '<div class="catalog-grid">'+p.specs.map(r=>entry('classes',r)).join('')+'</div></section>').join('')+
+    '<div class="class-panel race-panel"><h2>Расы</h2><div class="deck">'+D.races.map(r=>entry('classes',r)).join('')+'</div></div>');
 }
 function filterValues(data,field){
   return [...new Set(data.map(x=>x[field]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ru'));
@@ -272,7 +275,7 @@ async function route(){
     else if(section==='build'){
       main.innerHTML=intro('build')+'<div class="shell section" id="planner"><p class="message">Загружаем формулы игры…</p></div>';
       try{
-        const [{Game},{attachPlanner}]=await Promise.all([import('../snapshot/engine.js'),import('./build.js')]);
+        const [{Game},{attachPlanner}]=await Promise.all([import('../snapshot/engine.js?v='+db.engineHash),import('./build.js')]);
         if(current!==generation)return;
         attachPlanner(Game,db,main.querySelector('#planner'));
       }catch(error){if(current===generation){console.error(error);main.querySelector('#planner').textContent='Калькулятор временно недоступен. Обновите страницу.';}}
@@ -310,7 +313,7 @@ main.addEventListener('click',event=>{
   }
   if(button.dataset.screen!==undefined){
     const s=db.screens[Number(button.dataset.screen)];
-    show(s.name,'<img class="gallery-full" src="'+esc(s.image)+'" alt="'+esc(s.name)+'">');
+    show(s.name,'<img class="gallery-full" src="'+esc(snapshotAsset(s.image))+'" alt="'+esc(s.name)+'">');
   }
   if(button.dataset.pick){
     const list=selections[activePage],id=button.dataset.pick,i=list.indexOf(id);
@@ -336,10 +339,12 @@ main.addEventListener('click',event=>{
   }
 });
 try{
-  const response=await fetch('snapshot/catalog.json');
+  const response=await fetch('snapshot/catalog.json',{cache:'no-cache'});
   if(!response.ok)throw Error('catalog '+response.status);
   db=await response.json();
   if(db.schema!==1)throw Error('unsupported catalog format');
+  setSnapshotRevision(db.commit.slice(0,12)+'-'+Date.parse(db.syncedAt));
+  for(const anchor of document.querySelectorAll('[data-game-launch]'))anchor.href=db.gameUrl;
   guideData=guides(db);
   catalogs={
     classes:[...db.classes,...db.classes.flatMap(x=>x.specs),...db.races],
@@ -355,5 +360,5 @@ try{
   await route();
 }catch(error){
   console.error(error);
-  main.innerHTML='<p class="loading" role="alert">Каталог временно недоступен. Обновите страницу или <a class="plain-link" href="https://unextt.github.io/legacy-of-summoners/">запустите игру</a>.</p>';
+  main.innerHTML='<p class="loading" role="alert">Каталог временно недоступен. Обновите страницу или <a class="plain-link" href="https://unextt.github.io/legacy-of-summoners/summoners-v010c-demo.html" target="_blank" rel="noopener">запустите игру</a>.</p>';
 }

@@ -25,7 +25,12 @@ export const statRows = (values,allPercent=false) => rows(Object.entries(values|
 export const block = (title,html) => html?'<section class="detail-block"><h3>'+esc(title)+'</h3>'+html+'</section>':'';
 export const para = text => text?'<p>'+esc(text)+'</p>':'';
 export const list = values => values?.length?'<ul>'+values.map(value=>'<li>'+esc(value)+'</li>').join('')+'</ul>':'';
-export const image = (path,alt='',eager=false) => path?'<img src="'+esc(path)+'" alt="'+esc(alt)+'" '+(eager?'fetchpriority="high"':'loading="lazy" decoding="async"')+'>':'';
+let snapshotRevision='';
+export function setSnapshotRevision(value){snapshotRevision=value;}
+export function snapshotAsset(path){
+  return path&&snapshotRevision&&path.startsWith('snapshot/')?path+'?v='+encodeURIComponent(snapshotRevision):path;
+}
+export const image = (path,alt='',eager=false) => path?'<img src="'+esc(snapshotAsset(path))+'" alt="'+esc(alt)+'" '+(eager?'fetchpriority="high"':'loading="lazy" decoding="async"')+'>':'';
 export const option = (value,label,selected) => '<option value="'+esc(value)+'"'+(String(value)===String(selected)?' selected':'')+'>'+esc(label)+'</option>';
 export const repos = 'https://github.com/Unextt/legacy-of-summoners';
 export const repoCommit = (sha,path='') => repos+(path?'/blob/'+sha+'/'+path:'/commit/'+sha);

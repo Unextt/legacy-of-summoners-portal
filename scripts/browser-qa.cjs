@@ -21,6 +21,7 @@ const option={...(process.env.PORTAL_CHROMIUM&&type==='chromium'?{executablePath
 const widths=type==='webkit'?[320,393,430]:[1440,320,393,430];
 (async()=>{
   if(capture)await fs.mkdir(capture,{recursive:true});
+  const snapshot=JSON.parse(await fs.readFile(path.join(files,'snapshot/catalog.json'),'utf8'));
   const browser=await ({chromium,webkit}[type]).launch(option);
   try{
     for(const width of widths){
@@ -38,6 +39,7 @@ const widths=type==='webkit'?[320,393,430]:[1440,320,393,430];
           try{await r.fulfill({body:await fs.readFile(p),contentType:mime[path.extname(p)]||'application/octet-stream'});}
           catch(error){bad.push(u.href+' '+error.message);await r.fulfill({status:404,body:'Missing file'});}
         });
+        await ctx.route(snapshot.gameUrl,route=>route.fulfill({contentType:'text/html; charset=utf-8',body:'<title>Игровой экран</title><h1>Наследие призывателей</h1>'}));
         const page=await ctx.newPage();
         page.on('pageerror',error=>errors.push(error.message));
         await page.goto(base);
@@ -47,6 +49,32 @@ const widths=type==='webkit'?[320,393,430]:[1440,320,393,430];
           await heading.waitFor();
           await page.waitForFunction(t=>document.querySelector('main h1')?.textContent.replace(/\s+/g,'').includes(t.replace(/\s+/g,'')),route?title:'Наследиепризывателей');
           if(route==='build')await page.locator('#build-stats').waitFor();
+          if(!route){
+            const play=page.locator('.hero a[data-game-launch]');
+            assert.equal(await play.getAttribute('href'),snapshot.gameUrl);
+            const [gamePage]=await Promise.all([ctx.waitForEvent('page'),play.click()]);
+            await gamePage.waitForURL(snapshot.gameUrl);
+            if(type==='chromium'){
+              await gamePage.getByRole('heading',{name:'Наследие призывателей',exact:true}).waitFor();
+              assert.ok(await gamePage.evaluate(()=>opener===null));
+            }
+            await gamePage.close();
+            assert.equal(await page.locator('.hero-platform a').getAttribute('href'),snapshot.installUrl);
+          }
+          if(route==='classes'){
+            assert.equal(await page.locator('.profession-preview > img').count(),snapshot.classes.length);
+            for(const p of snapshot.classes){
+              const figure=page.locator('.profession-preview > img').filter({visible:true}).and(page.getByAltText(p.name,{exact:true}));
+              assert.match(await figure.getAttribute('src'),/assets\/battle-scene\/heroes\//);
+              const group=page.locator('.class-panel').filter({has:page.getByRole('heading',{name:p.name,exact:true})});
+              assert.equal(await group.locator('article').count(),p.specs.length);
+              assert.match(await group.locator('.profession-requirement').innerText(),/JLv/);
+              await group.getByRole('button',{name:'Навыки класса'}).click();
+              assert.match(await page.locator('#detail-body').innerText(),/Уровень профессии/);
+              await page.getByRole('button',{name:'Закрыть карточку'}).click();
+            }
+          }
+
           const isOverflow=await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1);
           assert.equal(isOverflow,false,type+' '+width+' '+route);
           if(capture&&[1440,393].includes(width)&&(width===1440||type==='webkit')&&pages.indexOf(pages.find(x=>x[2]===key))<12){
@@ -117,10 +145,10 @@ const widths=type==='webkit'?[320,393,430]:[1440,320,393,430];
         await page.locator('[name=gear-weapon-id]').selectOption('staff');
         assert.notEqual(await page.locator('[data-stat=atk] td').nth(1).innerText(),attack);
         assert.deepEqual(await page.evaluate(()=>Object.keys(localStorage)),[]);
-        assert.equal(await page.locator('footer a[href="https://unextt.github.io/legacy-of-summoners/"]').count(),1);
+        assert.equal(await page.locator('footer [data-game-launch]').getAttribute('href'),snapshot.gameUrl);
         assert.deepEqual(errors,[]);
         assert.deepEqual(bad,[]);
-        console.log('PASS '+type+' '+width+' px | '+pages.length+' sections, search, filters, two comparisons, chest odds, calculator, isolated storage');
+        console.log('PASS '+type+' '+width+' px | '+pages.length+' sections, game launch, profession artwork, search, comparisons, calculator, isolated storage');
       }finally{await ctx.close();}
     }
   }finally{await browser.close();}
