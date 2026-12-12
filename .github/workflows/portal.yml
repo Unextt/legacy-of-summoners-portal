@@ -1,0 +1,97 @@
+name: Проверка и синхронизация портала
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17,47 * * * *'
+  workflow_dispatch:
+    inputs:
+      redeploy:
+        description: 'Пересобрать портал при уже установленной версии игры'
+        type: boolean
+        default: false
+
+concurrency:
+  group: summoners-portal
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    if: github.event_name != 'schedule' || vars.PORTAL_PUBLICATION_APPROVED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      new_snapshot: ${{ steps.sync.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm run test:sync
+      - name: Установить зависимости для сборки и съёмки игры
+        if: vars.PORTAL_PUBLICATION_APPROVED == 'true' || github.event_name == 'workflow_dispatch'
+        run: |
+          python -m pip install -r requirements.txt
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: Проверить новый опубликованный снимок
+        id: sync
+        if: vars.PORTAL_PUBLICATION_APPROVED == 'true' || github.event_name == 'workflow_dispatch'
+        env:
+          EVENT: ${{ github.event_name }}
+          APPROVED: ${{ vars.PORTAL_PUBLICATION_APPROVED }}
+          REDEPLOY: ${{ inputs.redeploy }}
+        run: |
+          if [ "$APPROVED" != 'true' ] || [ "$EVENT" = 'push' ] || [ "$REDEPLOY" = 'true' ]; then
+            node scripts/sync.mjs --refresh
+          else
+            node scripts/sync.mjs --published
+          fi
+      - name: Проверить сайт и автоматический импорт синтетического релиза
+        if: github.event_name == 'workflow_dispatch' && vars.PORTAL_PUBLICATION_APPROVED != 'true'
+        run: |
+          test -f dist/snapshot/catalog.json
+          npm run verify
+          node scripts/browser-qa.cjs chromium
+          git clone --quiet --depth 1 --branch main https://github.com/Unextt/legacy-of-summoners.git "$RUNNER_TEMP/game-fixture-source"
+          node scripts/test-import.mjs "$RUNNER_TEMP/game-fixture-source"
+      - name: Сохранить закрытое превью GitHub
+        if: steps.sync.outputs.changed == 'true' && vars.PORTAL_PUBLICATION_APPROVED != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: portal-preview
+          path: dist
+          include-hidden-files: true
+          retention-days: 7
+      - name: Подготовить артефакт Pages
+        if: steps.sync.outputs.changed == 'true' && vars.PORTAL_PUBLICATION_APPROVED == 'true'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  pages:
+    if: github.repository == 'Unextt/legacy-of-summoners-portal' && github.ref == 'refs/heads/main' && vars.PORTAL_PUBLICATION_APPROVED == 'true' && needs.verify.outputs.new_snapshot == 'true'
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Развернуть проверенный снимок
+        uses: actions/deploy-pages@v4
+        id: deployment

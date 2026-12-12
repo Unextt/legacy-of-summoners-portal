@@ -1,0 +1,13 @@
+{
+  "name": "legacy-of-summoners-portal",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "verify": "node scripts/verify.mjs dist/snapshot",
+    "test:sync": "node --test scripts/sync.test.mjs",
+    "sync:check": "node scripts/sync.mjs --refresh --check-only",
+    "sync": "node scripts/sync.mjs"
+  },
+  "devDependencies": {"playwright": "1.62.1"},
+  "engines": {"node": ">=22"}
+}
