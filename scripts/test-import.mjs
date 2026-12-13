@@ -64,6 +64,8 @@ try{
   run('verify.mjs',[candidate]);
   const next=await json(candidate);
   assert.equal(next.version,'V0.99.99');
+  assert.equal(next.gameUrl,'https://unextt.github.io/legacy-of-summoners/');
+  assert.equal(next.gameUrl,next.installUrl);
   assert.equal(next.pets.find(x=>x.id==='wolf').atk,17);
   assert.equal(next.classes.find(x=>x.id==='mage').name,'Тестовый маг');
   const k=next.pets.find(x=>x.id==='wolf').stages[0].image.replace(/^snapshot\//,'');

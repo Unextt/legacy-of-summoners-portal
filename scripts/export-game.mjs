@@ -294,7 +294,7 @@ for(const ref of news.publishedHistory){
 }
 const data={
   schema:1,version,subtitle,commit,syncedAt:new Date().toISOString(),engineHash:sha(engine),
-  gameUrl:new URL(launchPath,gameRoot).href, installUrl:gameRoot, mainArt,screens,
+  gameUrl:gameRoot, installUrl:gameRoot, mainArt,screens,
   maxLevel:G.MAX_LEVEL, riftUnlock:G.Rifts.unlock, classLevel:G.pathLevel(demo),classJob:G.pathJob(demo),specLevel:G.specLevel(demo),specJob:G.specJob(demo),
   limits:{offline:G.OFFLINE_LIMIT,trade:G.TRADE_OFFLINE_LIMIT,pets:G.PET_LIMIT,inventory:G.ITEM_LIMIT},
   races:raceCards,classes:classCards,skills,passives:expose(G.PM.catalog),growth:Object.entries(G.growthCatalog).map(([id,row])=>({...row,owner:row.id,id})),pets,

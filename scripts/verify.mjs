@@ -17,7 +17,7 @@ for(const screen of D.screens){
   assert.match(screen.image,/^snapshot\/qa\/portal-gallery\/[^/]+\.png$/);
 }
 assert.equal(D.installUrl,'https://unextt.github.io/legacy-of-summoners/');
-assert.match(D.gameUrl,/^https:\/\/unextt[.]github[.]io\/legacy-of-summoners\/[a-z0-9._/-]+[.]html$/i);
+assert.equal(D.gameUrl,D.installUrl,'Every portal play link must target the update-checking PWA launcher');
 assert.ok(Number.isFinite(Date.parse(D.syncedAt)));
 assert.ok(Number.isFinite(D.riftUnlock)&&D.riftUnlock>=1);
 const manifest=D.assets;

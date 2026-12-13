@@ -22,6 +22,8 @@ const widths=type==='webkit'?[320,393,430]:[1440,320,393,430];
 (async()=>{
   if(capture)await fs.mkdir(capture,{recursive:true});
   const snapshot=JSON.parse(await fs.readFile(path.join(files,'snapshot/catalog.json'),'utf8'));
+  assert.equal(snapshot.gameUrl,'https://unextt.github.io/legacy-of-summoners/');
+  assert.equal(snapshot.gameUrl,snapshot.installUrl);
   const browser=await ({chromium,webkit}[type]).launch(option);
   try{
     for(const width of widths){
@@ -36,10 +38,10 @@ const widths=type==='webkit'?[320,393,430]:[1440,320,393,430];
           const rel=decodeURIComponent(u.pathname.slice(new URL(base).pathname.length))||'index.html';
           const p=path.resolve(files,rel);
           assert.ok(p.startsWith(files+path.sep));
-          try{await r.fulfill({body:await fs.readFile(p),contentType:mime[path.extname(p)]||'application/octet-stream'});}
+          try{const body=rel==='snapshot/catalog.json'?JSON.stringify({...snapshot,gameUrl:'https://unextt.github.io/legacy-of-summoners/summoners-v010c-demo.html'}):await fs.readFile(p);await r.fulfill({body,contentType:mime[path.extname(p)]||'application/octet-stream'});}
           catch(error){bad.push(u.href+' '+error.message);await r.fulfill({status:404,body:'Missing file'});}
         });
-        await ctx.route(snapshot.gameUrl,route=>route.fulfill({contentType:'text/html; charset=utf-8',body:'<title>Игровой экран</title><h1>Наследие призывателей</h1>'}));
+        await ctx.route(snapshot.gameUrl,route=>route.fulfill({contentType:'text/html; charset=utf-8',body:'<title>Лаунчер игры</title><h1>Наследие призывателей</h1><p id="pwa-status">Проверяем офлайн-кэш…</p>'}));
         const page=await ctx.newPage();
         page.on('pageerror',error=>errors.push(error.message));
         await page.goto(base);
@@ -52,6 +54,7 @@ const widths=type==='webkit'?[320,393,430]:[1440,320,393,430];
           if(!route){
             const play=page.locator('.hero a[data-game-launch]');
             assert.equal(await play.getAttribute('href'),snapshot.gameUrl);
+            assert.ok((await page.locator('[data-game-launch]').evaluateAll(nodes=>nodes.map(n=>n.href))).every(url=>url===snapshot.gameUrl),'All play links ignore stale catalog direct URL');
             const [gamePage]=await Promise.all([ctx.waitForEvent('page'),play.click()]);
             await gamePage.waitForURL(snapshot.gameUrl);
             if(type==='chromium'){

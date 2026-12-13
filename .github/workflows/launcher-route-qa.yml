@@ -1,0 +1,40 @@
+name: Portal launcher route QA
+on:
+  push:
+    branches: [dev/launcher-route-fix]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          npm ci
+          python -m pip install -r requirements.txt
+          npx playwright install --with-deps chromium webkit
+          npm run test:sync
+      - name: Import verified published game
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          node scripts/sync.mjs --refresh
+          npm run verify
+          test -f dist/snapshot/catalog.json
+      - name: Check no-JavaScript and failure links
+        run: |
+          node --input-type=module -e "import fs from 'node:fs'; import a from 'node:assert/strict'; const url='https://unextt.github.io/legacy-of-summoners/', h=fs.readFileSync('dist/index.html','utf8'),s=fs.readFileSync('dist/ui/site.js','utf8'); a(!h.includes('summoners-v010c-demo.html'));a(!s.includes('summoners-v010c-demo.html'));a([...h.matchAll(/href=\"(https:\/\/unextt.github.io\/legacy-of-summoners\/[^\"]*)\"/g)].every(m=>m[1]===url)); console.log('PASS static, no-JS and fallback launcher URLs');"
+      - name: Browser acceptance with stale snapshot gameUrl
+        run: |
+          node scripts/browser-qa.cjs chromium
+          node scripts/browser-qa.cjs webkit
