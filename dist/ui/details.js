@@ -8,16 +8,16 @@ export function chestOdds(D,e,level,kind=e.boss?'boss':e.dungeonOnly?'dungeon':'
 }
 
 const roles={
-  mage:['Навыки наносят магический урон. У профессии увеличен запас маны.','Подготовка ряда заклинаний занимает время.','Следите за запасом маны и используйте контроль либо лечение по ситуации.'],
-  warrior:['У профессии повышены атака и защита. Есть физический удар без подготовки.','Защитные специализации и специализации урона решают разные задачи.','Сопоставляйте броню и здоровье с атаками противника. В ветках физического урона полезно проверять точность.'],
-  summoner:['Профессия усиливает питомца и открывает связанные с ним умения.','Часть умений требует активного питомца.','Развивайте спутника вместе с героем и сопоставляйте атакующего питомца с лечебным или защитным.']
+  mage:['Магический урон, повышенная мана.','Часть заклинаний требует подготовки.','Контроль и лечение по ситуации.'],
+  warrior:['Повышенная атака и защита; мгновенный физический удар.','Защитные и атакующие специализации.','Для физического урона важна точность.'],
+  summoner:['Усиливает питомца и его способности.','Часть умений требует активного питомца.','Подбирайте атакующего, лечебного или защитного спутника.']
 };
 const skillList = skills => skills.length?list(skills.map(s=>s.name+' · '+s.desc+(s.unlock?' · ур. '+s.unlock:'')+(Number.isFinite(s.mp)?' · '+s.mp+' маны':'')+(Number.isFinite(s.cd)?' · перезарядка '+num(s.cd)+' с':''))):'';
 const passiveList = rowsData => list(rowsData.map(a=>a.name+' · '+stat(a.stat)+' · ур. '+a.lv+(a.job?', профессия '+a.job:'')+(a.per?' · '+num(a.per)+' за ранг':'')));
 function whereItems(D,x) {
   if(x.source)return para(x.source);
   if(x.slot==='wing')return related(D.chests.map(c=>link('chests',c.name,c.id)));
-  if(x.slot==='relic')return para('Случайная добыча в охоте, подземельях, редких встречах и разломах при выполнении условий уровня.');
+  if(x.slot==='relic')return para('Добыча: охота, подземелья, редкие встречи и разломы. Зависит от уровня.');
   if(x.dropOnly){
     const special={relic:['dragon','Дракон пепла'],eternal_relic:['eternalTrialBoss','Босс Испытания вечности']};
     if(special[x.id])return related([link('bestiary',special[x.id][1],special[x.id][0])]);
@@ -28,7 +28,7 @@ function whereItems(D,x) {
     return para('Торговец · '+num(x.buy)+' золота.')+related((x.drops??[]).map(id=>link('bestiary',D.enemies.find(e=>e.id===id).name,id)));
   }
   if(x.id==='twig')return para('Стартовая экипировка.');
-  if(x.slot==='stone')return para('Боевые награды, торговля или обмен в кузнице. Доступный способ зависит от качества камня.');
+  if(x.slot==='stone')return para('Добыча, торговля или кузница — зависит от качества камня.');
   return '';
 }
 export function details(D,section,x) {
@@ -45,8 +45,8 @@ export function details(D,section,x) {
     body=block(x.statsAt?'Бонусы на '+x.statsAt+' уровне':x.statsAtRank?'Бонусы на предмете '+x.statsAtRank+' ранга':'Базовые характеристики',statRows(x.stats))+
       block('Особые эффекты',statRows(x.effects)+(x.fixed?para(x.fixed.name+' · '+pct(x.fixed.value))+para(x.fixed.desc):''))+
       block('Получение',whereItems(D,x))+(x.set?block('Комплект',related([link('sets',D.sets.find(s=>s.id===x.set)?.name??'Открыть комплект',x.set)])):'');
-    if(D.slots[x.slot])body+=block('Экземпляры экипировки',para('Случайная редкость, свойства, камни и заточка меняют показатели конкретного экземпляра.'));
-    if(x.slot==='relic')body+=block('Свойства экземпляра',para('Показан закреплённый эффект модели. Дополнительные свойства определяются при выпадении.'));
+    if(D.slots[x.slot])body+=block('Экземпляры экипировки',para('Редкость, свойства, камни и заточка меняют характеристики.'));
+    if(x.slot==='relic')body+=block('Свойства экземпляра',para('Показан закреплённый эффект. Дополнительные свойства случайны при выпадении.'));
   }
   if(section==='sets'){
     summary=rows([['Требуемый уровень',x.lv]]);
@@ -56,13 +56,13 @@ export function details(D,section,x) {
   if(section==='bestiary'){
     if(x.category==='Редкие встречи'){
       summary=rows([['Требуемый уровень',x.level],['Вес выбора среди доступных встреч',x.weight],['Награда за встречу',x.reward]]);
-      body=block('Условия боя',rows([['Запас здоровья',num(x.hp)+'× от исходной цели'],['Атака',num(x.atk)+'× от исходной цели'],['Волн',x.waves],['Время до побега',x.escape?x.escape+' с':null],['Тяжёлые атаки',x.heavy?'Да':null]])+para('Редкая встреча выбирается среди доступных по уровню. Параметры зависят от исходной цели охоты.'));
+      body=block('Условия боя',rows([['Запас здоровья',num(x.hp)+'× от исходной цели'],['Атака',num(x.atk)+'× от исходной цели'],['Волн',x.waves],['Время до побега',x.escape?x.escape+' с':null],['Тяжёлые атаки',x.heavy?'Да':null]])+para('Параметры редкой встречи зависят от уровня и исходной цели.'));
     }else{
       summary=rows([['Уровень',x.lv],['Область',x.region],['Тип',x.category]])+statRows(x.stats);
-      body=block('Способности',para(x.base?'Редкая версия исходного противника. Ищите случайную встречу после побед в обычной охоте.':x.boss?'Тяжёлая магическая атака с подготовкой. Её можно прервать подходящим навыком.':x.id==='shade'?'Обычные удары Теневой феи наносят магический урон.':'Обычные атаки с указанным интервалом.'))+
+      body=block('Способности',para(x.base?'Редкая версия противника появляется после побед в охоте.':x.boss?'Тяжёлую магическую атаку можно прервать подходящим навыком.':x.id==='shade'?'Обычные удары Теневой феи наносят магический урон.':'Обычные атаки с указанным интервалом.'))+
         block('Базовая добыча',rows([['Опыт, очки профессии, золото',[x.xp,x.jp,x.gold].map(num).join(' / ')],['Экипировка',x.boss?'100 %':chance(D.dropRates.gear)],['Куб атаки',x.boss?'100 %':chance(D.dropRates.cubes)],
           ['Куб защиты',chance(D.dropRates.armorCubes)],['Зелье лечения',chance(x.loot.potion)],['Куб навыков / карта навыка',chance(D.dropRates.skillCubes)+' / '+chance(D.dropRates.skillCard)],['Обычный камень душ',chance(D.dropRates.stone)],['Карта питомца',x.pet?chance(x.loot.card):null],['Карта босса',x.boss?chance(x.loot.bossCard):null]])+
-          para('Базовые значения до бонусов и поправки на уровень.'))+
+          para('Без бонусов и поправки на уровень.'))+
         block('Где встретить',related([link('world',x.region,'region-'+x.zone),...x.dungeons.map(d=>link('dungeons',d.name,d.id)),...(x.pet?[link('pets','Связанный питомец',x.pet)]:[]),...(x.base?[link('bestiary','Обычная версия',x.base)]:[]),...(x.boss?[link('boss-cards','Карта босса',x.id)]:[])]));
       if(x.lv>=8){
         const base=chestOdds(D,x,x.lv,x.base?'elite':undefined);
@@ -91,7 +91,7 @@ export function details(D,section,x) {
   if(section==='rifts'){
     summary=rows([['Рекомендуемый уровень',x.level],['Тема области',x.region.join(', ')]]);
     body=block('Противники',related([...x.mobs,...x.bosses].map(id=>link('bestiary',D.enemies.find(e=>e.id===id).name,id))))+
-      block('Вход и маршрут',para('Режим открывается с '+D.riftUnlock+' уровня. Комнаты, выбор наград и модификаторы зависят от конкретного камня разлома.'));
+      block('Вход и маршрут',para('Вход с '+D.riftUnlock+' ур. Маршрут, награды и модификаторы зависят от камня.'));
   }
   if(section==='chests'){
     summary=para('Содержит одно крыло. Вероятности качества указаны до гарантии.');
@@ -105,7 +105,7 @@ export function details(D,section,x) {
   }
   if(section==='parcels'){
     summary=rows([['Город',x.city],['Область',x.region]]);
-    body=block('Награды',list(x.lines))+block('Получение',para('Городские задания и награды за развитие репутации. Выполнение конкретного поручения проверяйте в городе.'));
+    body=block('Награды',list(x.lines))+block('Получение',para('Городские задания и репутация.'));
   }
   if(section==='classes'){
     const race=D.races.find(r=>r.id===x.id),path=D.classes.find(p=>p.id===x.id||p.specs.some(s=>s.id===x.id));

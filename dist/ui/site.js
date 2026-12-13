@@ -1,6 +1,7 @@
 import { esc, num, chance, pct, stat, date, clock, clean, byName, image, option, href, link, related, compareTable, repoCommit, setSnapshotRevision, snapshotAsset } from './shared.js';
 import { chestOdds, details, comparison } from './details.js';
 import { guides } from './guide.js';
+import { playerReleaseNotes } from './release-copy.js';
 
 const GAME_LAUNCHER='https://unextt.github.io/legacy-of-summoners/';
 const main=document.querySelector('main');
@@ -14,22 +15,22 @@ const short={
   chests:'Сундуки и сокровища',parcels:'Городские награды',news:'Новости и обновления',guide:'Руководство игрока',build:'Калькулятор персонажа'
 };
 const descriptions={
-  codex:'Классы, питомцы, экипировка и противники опубликованной версии игры.',
-  classes:'Расы, профессии, специализации и требования из игры.',
-  skills:'Активные умения героя с требованиями, затратами маны и временем перезарядки.',
-  pets:'Найдите спутника, изучите его способности и сравните с другими питомцами.',
+  codex:'Классы, питомцы, предметы и противники.',
+  classes:'Расы, профессии и условия их открытия.',
+  skills:'Мана, перезарядка и требования.',
+  pets:'Навыки, эволюции, характеристики и приручение.',
   items:'Оружие, броня, аксессуары, крылья, реликвии и ресурсы.',
   sets:'Состав комплектов и бонусы за экипированные части.',
-  bestiary:'Здоровье, атака, особенности и возможная добыча существ Эпохи.',
+  bestiary:'Характеристики, способности и добыча.',
   'boss-cards':'Пассивные бонусы, активные способности и коллекционные наборы.',
-  world:'Путь от Леса пробуждения к Вечному престолу. Откройте область, чтобы узнать о городе, противниках и подземельях.',
+  world:'Города, противники, задания и подземелья по областям.',
   dungeons:'Уровни входа, необходимые ключи и противники каждой комнаты.',
-  rifts:'Темы маршрутов и обитатели повторяемых испытаний.',
+  rifts:'Условия входа, маршруты и противники.',
   chests:'Условия получения, вероятности наград и гарантии открытия.',
   parcels:'Городские наборы, сокровищницы и содержимое наград по регионам.',
-  news:'Последний патч и архив опубликованных обновлений.',
-  guide:'Начало игры, развитие героя, торговля и подготовка к испытаниям.',
-  build:'Выберите параметры двух героев и сравните их характеристики по игровым формулам.'
+  news:'Изменения в последнем обновлении и архив.',
+  guide:'Краткая справка по игровым механикам.',
+  build:'Сравнение двух сборок по формулам игры.'
 };
 const sideSections=['classes','pets','items','sets','bestiary','boss-cards','world','dungeons','rifts','chests','parcels'];
 const artCards=new Set(['pets','boss-cards']);
@@ -89,15 +90,15 @@ function feature(section,titleText,description,art,tag='',portrait=false) {
 function home(){
   const D=db, wyrm=D.pets.find(x=>x.id==='wyrm')??D.pets.at(-1), summoner=D.classes.find(x=>x.id==='summoner')??D.classes[0];
   return '<section class="hero"><div class="shell hero-inner"><div class="hero-copy"><span class="kicker">Одиночная фэнтези-RPG</span>'+
-    '<h1>Наследие<br><em>призывателей</em></h1><p>За стенами городов Эпохи скрываются древние силы. Выберите свой путь, приручите спутника и отправляйтесь за добычей в земли, где ещё помнят имена титанов.</p>'+
+    '<h1>Наследие<br><em>призывателей</em></h1><p>Развивайте героя, приручайте питомцев, собирайте экипировку и проходите подземелья. Бесплатно, с поддержкой офлайн-игры.</p>'+
     '<div class="hero-actions"><a class="button gold" data-game-launch href="'+esc(GAME_LAUNCHER)+'" target="_blank" rel="noopener">Играть бесплатно</a><a class="button subdued" href="#/codex">Открыть энциклопедию</a></div>'+
-    '<small class="hero-platform">В лаунчере дождитесь проверки обновлений. Если предложено закрыть окна игры, откройте лаунчер снова. · <a class="plain-link" href="'+esc(D.installUrl)+'" target="_blank" rel="noopener">Установить для игры офлайн</a></small></div><span class="scene-caption">'+esc(D.zones[2].city.name)+'</span></div></section>'+
+    '<small class="hero-platform">Первый запуск и обновления требуют интернета. Затем можно играть офлайн. · <a class="plain-link" href="'+esc(D.installUrl)+'" target="_blank" rel="noopener">Установить для игры офлайн</a></small></div><span class="scene-caption">'+esc(D.zones[2].city.name)+'</span></div></section>'+
     '<a class="release-strip" href="#/news"><div class="shell"><span class="release-version">'+esc(D.version)+'</span><strong class="release-title">'+esc(D.subtitle)+'</strong><span class="release-more">Последнее обновление</span></div></a>'+
-    '<section class="section"><div class="shell"><header class="section-head">'+title('Выберите свой путь','Мир Эпохи')+'<a class="button subdued" href="#/codex">Энциклопедия</a></header><div class="feature-grid">'+
+    '<section class="section"><div class="shell"><header class="section-head">'+title('Игровые системы')+'<a class="button subdued" href="#/codex">Энциклопедия</a></header><div class="feature-grid">'+
     feature('classes','Классы и навыки',num(D.classes.length)+' профессии · '+num(D.classes.flatMap(p=>p.specs).length)+' специализаций',summoner.image,'Герой',true)+
-    feature('pets','Книга питомцев',num(D.pets.length)+' видов, три стадии эволюции, боевые способности',wyrm.stages[2].image,'Спутники',true)+
+    feature('pets','Книга питомцев',num(D.pets.length)+' видов · 3 эволюции у каждого',wyrm.stages[2].image,'Спутники',true)+
     feature('world','Мир и подземелья',num(D.zones.length)+' областей · '+num(D.dungeons.length)+' подземелий',D.mainArt.horizon,'Путешествие')+'</div></div></section>'+
-    '<section class="section"><div class="shell"><div class="split"><div><span class="eyebrow">Добыча и испытания</span><h2>Разломы Вечности</h2><p>Испытайте сборку в разломах. Изучите уровни входа и противников, прежде чем выбрать маршрут.</p><a class="button subdued" href="#/rifts">Открыть разломы</a></div>'+
+    '<section class="section"><div class="shell"><div class="split"><div><span class="eyebrow">Добыча и испытания</span><h2>Разломы Вечности</h2><p>Повторяемые испытания с модификаторами и редкой добычей.</p><a class="button subdued" href="#/rifts">Открыть разломы</a></div>'+
     image(D.mainArt.horizon,'Цитадель Вечного престола')+'</div></div></section>'+
     '<section class="section"><div class="shell"><header class="section-head">'+title('Игровые скриншоты')+'</header><div class="gallery">'+
     D.screens.map((s,i)=>'<button type="button" data-screen="'+i+'">'+image(s.image,s.name)+'<span>'+esc(s.name)+'</span></button>').join('')+
@@ -188,13 +189,13 @@ function drawCatalog(section,restoreId){
   host.innerHTML='<div class="catalog-meta" role="status">Найдено: '+values.length+'</div>'+
     (pick.length?'<div class="compare-bar"><p>'+pick.map(x=>esc(x.name)).join(' · ')+'</p><div class="compare-actions"><button type="button" class="button subdued" data-compare '+(pick.length<2?'disabled':'')+'>Сравнить</button><button type="button" class="button subdued" data-clear>Очистить</button></div></div>':'')+
     (values.length?'<div class="catalog-grid '+(artCards.has(section)?'cards':places.has(section)?'places':'')+'">'+
-      values.slice(q.page*pageSize,(q.page+1)*pageSize).map(x=>entry(section,x)).join('')+'</div>':'<p class="message">По этим условиям ничего не найдено.</p>')+
+      values.slice(q.page*pageSize,(q.page+1)*pageSize).map(x=>entry(section,x)).join('')+'</div>':'<p class="message">Ничего не найдено.</p>')+
     (pages>1?'<div class="pager"><button class="button subdued" type="button" data-page="-1" '+(q.page===0?'disabled':'')+'>Назад</button><span>'+ (q.page+1)+' / '+pages+'</span><button class="button subdued" type="button" data-page="1" '+(q.page===pages-1?'disabled':'')+'>Далее</button></div>':'');
   if(restoreId)Array.from(host.querySelectorAll('[data-pick]')).find(el=>el.dataset.pick===restoreId)?.focus({preventScroll:true});
 }
 function chestCalculator(){
   const D=db, e=D.enemies.find(e=>e.lv>=8&&!e.boss);
-  return '<div class="catalog-block chest-table"><h2>Шанс получить сундук за победу</h2><p>Базовые шансы для выбранной цели и уровня героя. Редкие встречи могут давать дополнительную награду.</p>'+
+  return '<div class="catalog-block chest-table"><h2>Шанс получить сундук за победу</h2><p>Базовый шанс с учётом цели и уровня героя. Редкие встречи дают дополнительные награды.</p>'+
     '<div id="chest-controls" class="chest-fields"><label class="chest-field">Противник<select id="chest-enemy">'+D.enemies.filter(x=>x.lv&&!x.base).map(x=>option(x.id,x.name+' · ур. '+x.lv,e.id)).join('')+
     '</select></label><label class="chest-field">Уровень героя<input id="chest-level" type="number" inputmode="numeric" min="1" max="'+D.maxLevel+'" value="'+e.lv+'"></label></div><div id="chest-output" aria-live="polite"></div></div>';
 }
@@ -207,22 +208,16 @@ function drawChest(){
   const values=chestOdds(D,e,level),elite=!e.boss&&!e.dungeonOnly?chestOdds(D,e,level,'elite'):null;
   target.innerHTML=compareTable(elite?['Обычный','Элитный']:['Шанс'],D.chests.map(c=>[c.name,chance(values[c.id]),...(elite?[chance(elite[c.id])]:[])]));
 }
-function releaseBullets(D){
-  if(D.version==='V0.21.2')return [
-    'Исправлено состояние раскрывающихся блоков «Общие ограничения эффектов» и «Сравнение с надетым» у реликвий и крыльев.',
-    'В отчёте о победе появились уведомления о полученных реликвиях и сундуках. У реликвий указан источник получения.'
-  ];
-  return D.news.releaseNotes;
-}
+function releaseBullets(D){return playerReleaseNotes(D);}
 function news(){
-  const D=db, current=D.news.publishedHistory.find(r=>r.sha===D.commit);
+  const D=db, current=D.news.publishedHistory.find(r=>r.sha===D.commit), notes=releaseBullets(D);
   return intro('news')+'<div class="shell section"><div class="news-list"><article class="news-feature"><div><span class="eyebrow">'+esc(current?date(current.date):D.version)+'</span>'+
     '<h2>'+esc(D.version+' · '+D.subtitle)+'</h2>'+
-    (releaseBullets(D).length?'<ul>'+releaseBullets(D).map(n=>'<li>'+esc(n)+'</li>').join('')+'</ul>':'')+
-    '<p><a class="plain-link" href="'+repoCommit(D.commit)+'">Исходный коммит обновления</a></p></div>'+image(D.mainArt.hero)+'</article>'+
+    (notes.length?'<ul>'+notes.map(n=>'<li>'+esc(n)+'</li>').join('')+'</ul>':'')+
+    '<p><a class="plain-link" href="'+repoCommit(D.commit)+'">Технические изменения на GitHub</a></p></div>'+image(D.mainArt.hero)+'</article>'+
     D.news.archive.map(a=>'<details class="news-card"><summary>'+esc(a.name)+'</summary><div class="notes-grid">'+a.sections.map(s=>'<section><h3>'+esc(s.title)+'</h3><ul>'+
-      s.lines.map(l=>'<li>'+esc(l)+'</li>').join('')+'</ul></section>').join('')+'</div><a href="'+repoCommit(D.commit,a.path)+'">Запись в репозитории</a></details>').join('')+
-    '<section class="catalog-block"><h2>История публикаций</h2><ol class="history">'+D.news.publishedHistory.map(r=>'<li><strong>'+esc(r.version||r.sha.slice(0,7))+'</strong><span>'+esc(r.title)+' <small>'+esc(date(r.date))+'</small></span><a class="plain-link" href="'+esc(r.url)+'">Деплой</a></li>').join('')+'</ol></section></div></div>';
+      s.lines.map(l=>'<li>'+esc(l)+'</li>').join('')+'</ul></section>').join('')+'</div><a href="'+repoCommit(D.commit,a.path)+'">Источник</a></details>').join('')+
+    '<details class="news-card catalog-block"><summary>История публикаций</summary><ol class="history">'+D.news.publishedHistory.map(r=>'<li><strong>'+esc(r.version||r.sha.slice(0,7))+'</strong><span>'+esc(r.title)+' <small>'+esc(date(r.date))+'</small></span><a class="plain-link" href="'+esc(r.url)+'">Деплой</a></li>').join('')+'</ol></details></div></div>';
 }
 function guide(id) {
   return intro('guide')+'<div class="shell section guide-list">'+guideData.map((g,i)=>
@@ -292,7 +287,8 @@ async function route(){
     const detail=document.getElementById('guide-'+id);
     if(detail){detail.open=true;detail.scrollIntoView({block:'start'});}
   } else if(section==='news'&&id==='archive'){
-    main.querySelector('.history')?.scrollIntoView({block:'start'});
+    const historyList=main.querySelector('.history');
+    if(historyList){historyList.closest('details').open=true;historyList.scrollIntoView({block:'start'});}
   } else if(id)showDetail(section,id);
 }
 window.addEventListener('hashchange',()=>{if(location.hash!=='#content')route();});
@@ -355,7 +351,7 @@ try{
   };
   index=Object.entries(catalogs).flatMap(([section,rows])=>rows.map(x=>({section,routeId:x.id,name:x.name,text:clean(searchText(x))})));
   index.push(...guideData.map(g=>({section:'guide',routeId:g.id,name:g.name,text:clean([g.name,...g.body].join(' '))})));
-  index.push({section:'news',routeId:'',name:db.version+' · '+db.subtitle,text:clean([db.version,db.subtitle,...db.news.releaseNotes].join(' '))});
+  index.push({section:'news',routeId:'',name:db.version+' · '+db.subtitle,text:clean([db.version,db.subtitle,...playerReleaseNotes(db)].join(' '))});
   document.querySelector('#sync-status').textContent='Игра '+db.version+' · Синхронизация '+clock(db.syncedAt);
   document.querySelector('#source-link').href=repoCommit(db.commit);
   await route();

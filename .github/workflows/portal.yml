@@ -87,6 +87,9 @@ jobs:
           path: dist
           include-hidden-files: true
           retention-days: 7
+      - name: Проверить интерфейс портала перед публикацией правок
+        if: steps.sync.outputs.changed == 'true' && github.event_name == 'push'
+        run: node scripts/browser-qa.cjs chromium
       - name: Подготовить артефакт Pages
         if: steps.sync.outputs.changed == 'true' && vars.PORTAL_PUBLICATION_APPROVED == 'true'
         uses: actions/upload-pages-artifact@v3

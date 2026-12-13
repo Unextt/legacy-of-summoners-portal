@@ -114,9 +114,9 @@ export function attachPlanner(G,D,parent) {
       (z.boss?field('Ранг карты',number('bossRank',z.bossRank,1,G.BossCollection.thresholds.length)):'')+
       field('Пассивное мастерство',picker('mastery',masteries.map(([id,m])=>[id,m.name]),z.mastery,'Без мастерства'))+
       (activeMastery?field('Ранг мастерства',number('masteryRank',z.masteryRank,0,activeMastery.cost.length)):'')+'</div></details>'+
-      '<aside>Доступные предметы и навыки зависят от уровня. При выборе класса и специализации предполагается, что требование предыдущей профессии выполнено.</aside>';
+      '<aside>Ограничения по уровню учтены. Требования предыдущей профессии считаются выполненными.</aside>';
     output.innerHTML='<h2>'+(compare?'Сравнение сборок':'Итоговые характеристики')+'</h2>'+displayResults()+
-      '<p class="build-help">Формулы опубликованной '+esc(D.version)+'. Показаны характеристики вне боя и сила базовой атаки питомца до защиты цели.</p><button class="button subdued" id="copy-build" type="button">Скопировать в сборку '+(active?'А':'Б')+'</button><p class="build-help" id="build-feedback" role="status"></p>';
+      '<p class="build-help">Формулы '+esc(D.version)+'. Характеристики вне боя; атака питомца до защиты цели.</p><button class="button subdued" id="copy-build" type="button">Скопировать в сборку '+(active?'А':'Б')+'</button><p class="build-help" id="build-feedback" role="status"></p>';
   }
   function displayResults(){
     const a=modelBuild(G,builds[compare?0:active]).stats,b=compare?modelBuild(G,builds[1]).stats:null;

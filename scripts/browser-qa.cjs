@@ -63,6 +63,7 @@ const widths=type==='webkit'?[320,393,430]:[1440,320,393,430];
             }
             await gamePage.close();
             assert.equal(await page.locator('.hero-platform a').getAttribute('href'),snapshot.installUrl);
+            assert.match(await page.locator('.hero-copy p').innerText(),/Бесплатно/);
           }
           if(route==='classes'){
             assert.equal(await page.locator('.profession-preview > img').count(),snapshot.classes.length);

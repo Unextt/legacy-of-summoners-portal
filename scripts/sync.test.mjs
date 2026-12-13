@@ -39,3 +39,16 @@ test('replaces healthy snapshot and rolls back an interrupted installation',asyn
     assert.equal(await readFile(join(target,'catalog.json'),'utf8'),'updated');
   }finally{await rm(dir,{recursive:true,force:true});}
 });
+
+test('player release notes are concise, version-scoped and independent of commit messages',async()=>{
+  const {playerReleaseNotes}=await import('../dist/ui/release-copy.js');
+  const current={version:'V0.24',news:{releaseNotes:['PET.24.2 — internal commit']}};
+  const notes=playerReleaseNotes(current);
+  assert.equal(notes.length,5);
+  assert.ok(notes.some(s=>s.includes('28 видов')));
+  assert.ok(notes.some(s=>s.includes('84 формы')));
+  assert.ok(notes.every(s=>s.length<150&&!s.includes('PET.24.2')));
+  assert.deepEqual(playerReleaseNotes({version:'V0.99',news:current.news}),[]);
+  assert.deepEqual(playerReleaseNotes({version:'V0.99',news:{archive:[{version:'V0.99',sections:[{lines:['Новые задания']}]}]}}),['Новые задания']);
+  assert.ok(playerReleaseNotes({version:'V0.23'}).every(s=>!s.includes('28 видов')));
+});
