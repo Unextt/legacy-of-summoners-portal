@@ -37,7 +37,7 @@ export function details(D,section,x) {
     summary=rows([['Роль',x.role],['Редкость',x.rarity],['Базовая атака вида',num(x.atk)],['Интервал атаки',num(x.rules.interval)+' с'],['Единство',stat(x.unity)]]);
     body=block('Способность',para(x.skill?.name??x.rules.skill)+rows([['Авто',x.skill?.auto],['Перезарядка авто',x.skill?.autoCd+' с'],['Вручную',x.skill?.manual],['Перезарядка вручную',x.skill?.manualCd+' с']]))+
       block('Эволюция','<div class="stage-grid">'+x.stages.map(s=>'<div>'+image(s.image)+'<b>Стадия '+s.stage+'</b><small>Предел '+s.cap+' ур.'+(s.evolveAt?' · эволюция с '+s.evolveAt+' ур.':'')+'</small></div>').join('')+'</div>')+
-      block('Получение',rows([['Шанс пустой карты после победы',chance(x.drop)],['Базовое приручение',chance(x.chance)],['Купить пустую карту',x.shop===null?'Через добычу':num(x.shop)+' золота'],['Аукцион',x.market?'Есть в каталоге':null]])+
+      block('Получение',rows([['Шанс пустой карты после победы',chance(x.drop)],['Базовое приручение',chance(x.chance)],['Купить пустую карту',x.shop===null?'Не продаётся в лавке':num(x.shop)+' золота'],['Условия покупки',x.shopRequirement||null],['Аукцион',x.market?'Есть в каталоге':null]])+
       related(x.sources.map(e=>link('bestiary',e.name+' · '+e.region,e.id))));
   }
   if(section==='items'){

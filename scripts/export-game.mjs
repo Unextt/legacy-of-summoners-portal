@@ -169,6 +169,7 @@ for(const p of expose(G.pets)){
   pets.push({...p,id:p.id,rarity:m.tier,role:role(p.id),unity:m.unity,image:await asset(A.petBookCard(p.id)),stages,
     rules:G.petRules[p.id],skill:G.individualPetSkills[p.id],
     drop:p.drop??.22,shop:m.dropOnly?null:m.price,
+    shopRequirement:G.petShopQuote?G.petShopQuote(G.fresh('Portal'),p.id).requirement||null:null,
     market:Object.values(G.tradeGoods).some(v=>v.pet===p.id),
     sources:G.enemies.filter(e=>e.pet===p.id).map(e=>({id:e.id,name:e.name,region:zoneName(e.zone),level:e.lv}))
   });
