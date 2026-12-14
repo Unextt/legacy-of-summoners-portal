@@ -65,3 +65,7 @@ node scripts/test-import.mjs /path/to/clean/game-checkout
 ## Контрольная точка V0.26.1
 
 14.12.2026: игровой релиз `7d913423a7f6c9bad84555fe4d8db418070ebf2b`, GitHub Pages [49217125416](https://github.com/Unextt/legacy-of-summoners/actions/runs/49217125416) успешно завершён. Штатный импорт обновляет каталог только после проверки опубликованной версии. Код портала и игры не меняется.
+
+## Контрольная точка V0.27 RC1 «Пульс битвы»
+
+14.12.2026: игровой релиз `013baad256de2e154331369764ba3a2de16e54eb`, квалификация [49222729951](https://github.com/Unextt/legacy-of-summoners/actions/runs/49222729951) 3/3 PASS, GitHub Pages [49224136450](https://github.com/Unextt/legacy-of-summoners/actions/runs/49224136450) успешно завершён. Штатный импорт обновляет каталог только после проверки опубликованной версии. Код портала и игры не меняется.
