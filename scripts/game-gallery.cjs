@@ -98,6 +98,9 @@ const screens=[['entry','entry'],['battle','combat'],['inventory','inventory'],[
           s.lv=G.MAX_LEVEL;
           s.jlv=G.jobCap(s);
           tab='skills';
+          // Compact growth navigation defaults to active skills for a fresh hero.
+          // Select the actual profession subview before extracting its cards.
+          if(typeof era==='function')era().growth='job';
           render();
           return Array.from(document.querySelectorAll('.profession-choice-card'),card=>{
             const content=card.querySelector('.profession-choice-content');
@@ -114,8 +117,13 @@ const screens=[['entry','entry'],['battle','combat'],['inventory','inventory'],[
           });
         }
         const paths=choices();
-        if(paths.length!==Object.keys(G.paths).length)throw Error('Game profession menu differs from game data');
-        return paths.map(profession=>({...profession,specs:choices(profession.id)}));
+        const sameIds=(cards,expected)=>JSON.stringify(cards.map(c=>c.id).sort())===JSON.stringify([...expected].sort());
+        if(!sameIds(paths,Object.keys(G.paths)))throw Error('Game profession menu differs from game data: '+paths.map(c=>c.id).join(','));
+        return paths.map(profession=>{
+          const specs=choices(profession.id);
+          if(!sameIds(specs,G.paths[profession.id].specs))throw Error('Game specialization menu differs from game data: '+profession.id);
+          return {...profession,specs};
+        });
       });
       await fs.writeFile(path.join(destination,'professions.json'),JSON.stringify({professions,races}));
       assert.deepEqual(errors,[]);
