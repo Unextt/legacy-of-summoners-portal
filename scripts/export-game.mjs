@@ -175,9 +175,12 @@ for(const p of expose(G.pets)){
   });
 }
 const gear=[];
+// The rank-aware launcher uses a separate visual progression; old snapshots remain compatible.
+const rankAware=html.includes('function gearDisplayRank(g)');
+const displayRank=lv=>1+[10,20,30,40,50,65,80,90,100,110,120,135,150].filter(n=>lv>=n).length;
 for(const g of expose(G.gear)){
   const shopState={...stock,owned:[...stock.owned],items:{...stock.items},extraGear:{...stock.extraGear}};
-  gear.push({id:g.id,name:g.name,slot:g.slot,category:G.slots[g.slot],level:g.lv,rank:g.rank,
+  gear.push({id:g.id,name:g.name,slot:g.slot,category:G.slots[g.slot],level:g.lv,rank:rankAware?displayRank(g.lv):g.rank,forgeGroup:rankAware?g.rank:undefined,
     stats:statEntries(g),rarity:G.rarityNames[G.rarityOf(G.blankItem(),g)],dropOnly:!!g.dropOnly,
     buy:G.buy(shopState,g.id)?g.price:null,description:G.namedCatalog[g.id]?.name,
     drops:G.enemies.filter(e=>gearPool(e).includes(g.id)).map(e=>e.id),
@@ -206,7 +209,7 @@ for(const [id,title] of Object.entries({potions:'Зелье лечения',...G
 }
 for(const t of expose(G.stoneTypes)){
   resources.push({id:t.id,name:t.name,slot:'stone',category:'Камни душ',rarity:G.stoneQualityNames[t.quality],level:G.stoneLevels[t.quality],
-    rank:t.minRank,stats:{[t.stat]:G.stoneValue(t.id,t.minRank)},statsAtRank:t.minRank,
+    rank:rankAware?undefined:t.minRank,forgeGroup:rankAware?t.minRank:undefined,stats:{[t.stat]:G.stoneValue(t.id,t.minRank)},statsAtRank:t.minRank,
     image:await asset(A.resource(t.family)||('assets/resource/'+t.family+'.png'),false)});
 }
 for(const [id,name] of [['dungeonKey','Ключ подземелья'],['hiddenKey','Ключ скрытого подземелья']]){

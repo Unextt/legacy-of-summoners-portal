@@ -41,8 +41,8 @@ export function details(D,section,x) {
       related(x.sources.map(e=>link('bestiary',e.name+' · '+e.region,e.id))));
   }
   if(section==='items'){
-    summary=rows([['Категория',x.category],['Редкость модели',x.rarity],['Требуемый уровень',x.level],['Ранг',x.rank],['Именное свойство',x.description]]);
-    body=block(x.statsAt?'Бонусы на '+x.statsAt+' уровне':x.statsAtRank?'Бонусы на предмете '+x.statsAtRank+' ранга':'Базовые характеристики',statRows(x.stats))+
+    summary=rows([['Категория',x.category],['Редкость модели',x.rarity],['Требуемый уровень',x.level],['Ранг',x.rank==null?null:'R'+x.rank],['Группа кузницы',x.forgeGroup],['Именное свойство',x.description]]);
+    body=block(x.statsAt?'Бонусы на '+x.statsAt+' уровне':x.statsAtRank?(x.forgeGroup!==undefined?'Бонусы для группы кузницы '+x.statsAtRank:'Бонусы на предмете '+x.statsAtRank+' ранга'):'Базовые характеристики',statRows(x.stats))+
       block('Особые эффекты',statRows(x.effects)+(x.fixed?para(x.fixed.name+' · '+pct(x.fixed.value))+para(x.fixed.desc):''))+
       block('Получение',whereItems(D,x))+(x.set?block('Комплект',related([link('sets',D.sets.find(s=>s.id===x.set)?.name??'Открыть комплект',x.set)])):'');
     if(D.slots[x.slot])body+=block('Экземпляры экипировки',para('Редкость, свойства, камни и заточка меняют характеристики.'));
@@ -131,7 +131,7 @@ export function comparison(section,objects) {
   ]:[
     ['Раздел',x=>x.category],['Редкость',x=>x.rarity],['Уровень',x=>x.level],['Ранг',x=>x.rank],
     ...Array.from(new Set(objects.flatMap(x=>Object.keys(x.stats??{})))).map(key=>[stat(key),x=>Number.isFinite(x.stats?.[key])?statValue(key,x.stats[key]):null]),
-    ['Особый эффект',x=>x.fixed?.name??x.description],['Уровень расчёта крыльев',x=>x.statsAt],['Ранг предмета для камня',x=>x.statsAtRank]
+    ['Особый эффект',x=>x.fixed?.name??x.description],['Уровень расчёта крыльев',x=>x.statsAt],['Группа кузницы для камня',x=>x.statsAtRank]
   ];
   return labels.map(([label,read])=>[label,...objects.map(read)]).filter(row=>row.slice(1).some(value=>value!==null&&value!==undefined));
 }

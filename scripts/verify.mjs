@@ -94,6 +94,7 @@ for(const race of D.races)for(const path of D.classes)for(const spec of path.spe
 }
 for(const [id,g] of Object.entries(G.gear)){
   const row=D.items.find(x=>x.id===id);
+  if(row.forgeGroup!==undefined){assert.equal(row.forgeGroup,g.rank,id+' forge group');assert.equal(row.rank,1+[10,20,30,40,50,65,80,90,100,110,120,135,150].filter(n=>g.lv>=n).length,id+' display rank');}else assert.equal(row.rank,g.rank,id+' legacy rank');
   if(g.art32)assert.equal(row.image,'snapshot/assets/equipment/loot32/'+g.art32+'.webp',id);
   if(g.fate){
     assert.equal(row.image,'snapshot/assets/fate/hero/'+id+'.webp',id);
