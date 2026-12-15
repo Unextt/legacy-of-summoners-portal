@@ -18,7 +18,7 @@ export async function loadGame(root) {
   let getPool,previousRule;
   const dropPool=(enemy,rule)=>{
     if(!getPool || previousRule!==rule){
-      const exposed=engine.replace(/return \{LivingWorld,WorldChat,WorldEconomy,/, 'return {portalDropPool:e=>Object.keys(gear).filter('+rule+'),LivingWorld,WorldChat,WorldEconomy,');
+      const exposed=engine.replace(/return \{LivingWorld,(?:Aura,)?WorldChat,WorldEconomy,/, match=>match.replace('return {','return {portalDropPool:e=>Object.keys(gear).filter('+rule+'),'));
       const isolated=vm.createContext({}, {codeGeneration:{strings:false,wasm:false}});
       getPool=new vm.Script(exposed+'\nGame.portalDropPool;').runInContext(isolated,{timeout:4000});
       if(typeof getPool!=='function')throw Error('Missing Game export anchor');
