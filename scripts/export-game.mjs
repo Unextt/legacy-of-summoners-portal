@@ -58,7 +58,7 @@ async function asset(path, required=true, root=game) {
   }
   return 'snapshot/'+path;
 }
-const itemArt = async (id,slot) => asset(A.lookup('equipment',id) || A.lookup('equipment',{
+const itemArt = async (id,slot) => asset(A.gear(G,id) || A.lookup('equipment',id) || A.lookup('equipment',{
   weapon:'staff',armor:'robe',head:'hood',feet:'boots',ring:'ring',belt:'belt'
 }[slot]));
 const itemStats = ['atk','def','hp','magic','mp'];
@@ -82,7 +82,7 @@ const dropRates={
   gear:readRate(/e\.boss\|\|rng\(\)<(\.\d+)\)\{const list=Object\.keys\(gear\)/, 'equipment'),
   eternalRelic:readRate(/e\.id==='eternalTrialBoss'&&rng\(\)<(\.\d+)\?'eternal_relic'/,'eternal relic')
 };
-const rule=runtimeWin.match(/const list=Object\.keys\(gear\)\.filter\((k=>[^;]+)\);const k=e\.id/);
+const rule=runtimeWin.match(/const list=Object\.keys\(gear\)\.filter\((k=>[^;]+)\);const (?:k|legacy)=e\.id/);
 assert(rule,'Missing equipment drop pool');
 const gearPool=(enemy)=>dropPool(enemy,rule[1]);
 
@@ -182,6 +182,7 @@ for(const g of expose(G.gear)){
     buy:G.buy(shopState,g.id)?g.price:null,description:G.namedCatalog[g.id]?.name,
     drops:G.enemies.filter(e=>gearPool(e).includes(g.id)).map(e=>e.id),
     effects:G.namedCatalog[g.id]?.effects,set:G.setFamily(g.id),
+    source:g.fate?({elite:'Элитные враги',boss:'Боссы',dungeon:'Подземелья',rift:'Разломы'}[g.fate.source]+' · особая добыча'):undefined,
     image:await itemArt(g.id,g.slot)
   });
 }

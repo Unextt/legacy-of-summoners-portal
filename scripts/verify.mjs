@@ -92,4 +92,15 @@ for(const race of D.races)for(const path of D.classes)for(const spec of path.spe
   assert.ok(Object.values(x.stats).every(Number.isFinite),'Build has invalid stats');
   builds++;
 }
+for(const [id,g] of Object.entries(G.gear)){
+  const row=D.items.find(x=>x.id===id);
+  if(g.art32)assert.equal(row.image,'snapshot/assets/equipment/loot32/'+g.art32+'.webp',id);
+  if(g.fate){
+    assert.equal(row.image,'snapshot/assets/fate/hero/'+id+'.webp',id);
+    assert.ok(row.source&&row.drops.length===0,id+' source');
+    const x=modelBuild(G,{level:D.maxLevel,gear:{[g.slot]:{id,rarity:0,plus:0,grade:1}}});
+    assert.ok(G.equipped(x.state).includes(id),id+' planner');
+    assert.equal(G.rarityOf(x.state.items[id],g),g.fate.rarity,id+' rarity');
+  }
+}
 console.log('PASS '+D.version+' | '+Object.keys(manifest).length+' images | '+builds+' class/race formula scenarios');

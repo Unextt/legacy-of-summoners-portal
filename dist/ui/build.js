@@ -24,9 +24,11 @@ export function modelBuild(G,setup) {
   for(const [slot,configuration] of Object.entries(setup.gear??{})){
     const {id,rarity,plus,grade}=configuration,g=G.gear[id];
     if(!g||g.slot!==slot||g.lv>s.lv)continue;
-    if(id!=='twig'&&!G.grantGear(s,id))continue;
+    if(id!=='twig'&&!(g.fate?G.grantGear(s,id,()=>.2345,true,{lv:s.lv,boss:true}):G.grantGear(s,id)))continue;
     const item=s.items[id];
-    item.rarity=finite(rarity,0,G.rarityNames.length-1,item.rarity);
+    // The planner models the selected base, not an arbitrary random affix roll.
+    if(g.fate){delete item.lines;delete item.temper;item.rarity=g.fate.rarity;}
+    else item.rarity=finite(rarity,0,G.rarityNames.length-1,item.rarity);
     if(g.dropOnly)item.rarity=Math.max(item.rarity,G.rarityOf(G.blankItem(),g));
     item.plus=id!=='twig'&&enchantSlots.has(slot)?finite(plus,0,20):0;
     item.grade=finite(grade,1,10);
@@ -90,7 +92,7 @@ export function attachPlanner(G,D,parent) {
       const g=z.gear[slot]??{}, equip=D.items.filter(x=>x.slot===slot&&x.id!=='twig'&&x.level<=s.lv).sort(byName).map(x=>[x.id,x.name+' · ур. '+x.level]);
       const item=G.gear[g.id],stem='gear-'+slot+'-';
       return '<div class="gear-control">'+field(label,picker(stem+'id',equip,item?.lv<=s.lv?g.id:'',slot==='weapon'?'Посох ученика':'Пустой слот'))+
-        (item?.lv<=s.lv&&g.id!=='twig'?'<div class="gear-minors">'+field('Редкость',picker(stem+'rarity',G.rarityNames.map((name,i)=>[i,name]).filter(([i])=>!item.dropOnly||i>=G.rarityOf(G.blankItem(),item)),g.rarity,null))+
+        (item?.lv<=s.lv&&g.id!=='twig'?'<div class="gear-minors">'+field('Редкость',picker(stem+'rarity',G.rarityNames.map((name,i)=>[i,name]).filter(([i])=>item.fate?i===item.fate.rarity:!item.dropOnly||i>=G.rarityOf(G.blankItem(),item)),g.rarity,null))+
           field('Улучшение',number(stem+'grade',g.grade??1,1,10))+(enchantSlots.has(slot)?field('Заточка',number(stem+'plus',g.plus??0,0,20)):'')+'</div>':'')+'</div>';
     }).join('');
     const pet=s.pets[s.activePet];
