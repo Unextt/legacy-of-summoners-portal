@@ -2,6 +2,14 @@ import vm from 'node:vm';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
+// The generated engine always starts its public export with LivingWorld.
+// Other modules may be added after it without changing access to the private gear table.
+export function exposeDropPool(engine,rule) {
+  const anchor='return {LivingWorld,';
+  if(engine.split(anchor).length!==2)throw Error('Missing or ambiguous Game export anchor');
+  return engine.replace(anchor, 'return {portalDropPool:e=>Object.keys(gear).filter('+rule+'),LivingWorld,');
+}
+
 export async function loadGame(root) {
   const html = await readFile(join(root, 'summoners-v010c-demo.html'), 'utf8');
   const launch = await readFile(join(root, 'index.html'), 'utf8');
@@ -18,7 +26,7 @@ export async function loadGame(root) {
   let getPool,previousRule;
   const dropPool=(enemy,rule)=>{
     if(!getPool || previousRule!==rule){
-      const exposed=engine.replace(/return \{LivingWorld,(?:Aura,)?WorldChat,WorldEconomy,/, match=>match.replace('return {','return {portalDropPool:e=>Object.keys(gear).filter('+rule+'),'));
+      const exposed=exposeDropPool(engine,rule);
       const isolated=vm.createContext({}, {codeGeneration:{strings:false,wasm:false}});
       getPool=new vm.Script(exposed+'\nGame.portalDropPool;').runInContext(isolated,{timeout:4000});
       if(typeof getPool!=='function')throw Error('Missing Game export anchor');

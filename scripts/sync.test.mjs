@@ -52,3 +52,14 @@ test('player release notes are concise, version-scoped and independent of commit
   assert.deepEqual(playerReleaseNotes({version:'V0.99',news:{archive:[{version:'V0.99',sections:[{lines:['Новые задания']}]}]}}),['Новые задания']);
   assert.ok(playerReleaseNotes({version:'V0.23'}).every(s=>!s.includes('28 видов')));
 });
+
+test('exports the loot pool without depending on the order of game modules',async()=>{
+  const {exposeDropPool}=await import('./game-source.mjs');
+  const vm=await import('node:vm');
+  for(const middle of ['Aura,','Dominion,Aura,','']) {
+    const engine='const Game = (() => { const gear={a:1,b:2},LivingWorld={},Dominion={},Aura={},WorldChat={},WorldEconomy={}; return {LivingWorld,'+middle+'WorldChat,WorldEconomy}; })();';
+    const pool=vm.runInNewContext(exposeDropPool(engine,"k=>k===e.id")+'\nGame.portalDropPool;');
+    assert.deepEqual(Array.from(pool({id:'b'})),['b']);
+  }
+  assert.throws(()=>exposeDropPool('const Game={}',"k=>true"),/anchor/);
+});
