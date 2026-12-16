@@ -46,6 +46,7 @@ jobs:
           EVENT: ${{ github.event_name }}
           APPROVED: ${{ vars.PORTAL_PUBLICATION_APPROVED }}
           REDEPLOY: ${{ inputs.redeploy }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           if [ "$APPROVED" != 'true' ] || [ "$EVENT" = 'push' ] || [ "$REDEPLOY" = 'true' ]; then
             node scripts/sync.mjs --probe --refresh
@@ -65,6 +66,7 @@ jobs:
           EVENT: ${{ github.event_name }}
           APPROVED: ${{ vars.PORTAL_PUBLICATION_APPROVED }}
           REDEPLOY: ${{ inputs.redeploy }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           if [ "$APPROVED" != 'true' ] || [ "$EVENT" = 'push' ] || [ "$REDEPLOY" = 'true' ]; then
             node scripts/sync.mjs --refresh
