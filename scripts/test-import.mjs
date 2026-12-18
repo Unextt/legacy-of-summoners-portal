@@ -46,6 +46,13 @@ try{
   for(const name of ['index.html',engine,'sw.js'])await replace(name,new RegExp(originalVersion.replaceAll('.','\\.'),'g'),'V0.99.99');
   await replace(engine,"name:'Серый волк',icon:'🐺',atk:7","name:'Тестовый волк',icon:'🐺',atk:17");
   await replace(engine,"const paths={mage:{name:'Маг'","const paths={mage:{name:'Тестовый маг'");
+  // Recent builds render this value from the embedded RU dictionary.
+  // Change the simulated UI and engine together just like a real rename.
+  const mageName=/("path\.mage\.name":\s*\[\s*)"Маг"/;
+  if((await read(fixture,engine)).includes('"path.mage.name"')){
+    await replace(engine,mageName,'$1"Тестовый маг"');
+    await replace('i18n.js',mageName,'$1"Тестовый маг"');
+  }
   await replace(engine,'Math.floor((100+(s.lv-1)*23','Math.floor((113+(s.lv-1)*23');
   await copyFile(join(fixture,'assets/pet-r134/skel/skel_s1.webp'),join(fixture,portrait));
   const sha=commit('Test game-only release');
