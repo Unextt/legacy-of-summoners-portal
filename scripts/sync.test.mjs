@@ -63,3 +63,19 @@ test('exports the loot pool without depending on the order of game modules',asyn
   }
   assert.throws(()=>exposeDropPool('const Game={}',"k=>true"),/anchor/);
 });
+
+test('reads the actual legacy and current source gates for stone and gear',async()=>{
+  const {readLootRules}=await import('./loot-rules.mjs');
+  const equipment="if(e.boss||rng()<.31){const list=Object.keys(gear).filter(k=>gear[k].lv<=e.lv);const legacy=e.id==='eternalTrialBoss'&&rng()<.29?'eternal_relic':'plain';}";
+  const stone=(chance,selector,award='s[st]++')=>"if(rng()<"+chance+"){const st="+selector+";"+award+";}";
+  const win=(loot,current=false)=>"function win(s,rng){if(rng()<.11||e.boss){s.cubes++}if(rng()<.24){s.armorCubes++}if(rng()<.10){s.skillCubes++}"+loot+"if(rng()<.14){const keys=Object.keys(skills);}"+(current?"battleGearReward(s,e,f,rewardRun,s.lv,rng);":equipment)+"}function rollEnemyDamage(){}";
+  const old=stone('.21','Object.keys(stoneTypes)[Math.floor(rng()*4)]');
+  const modern=stone('.37','stoneDropPick(e.lv,rng())');
+  const helper="function battleGearReward(){"+equipment+"}";
+  const expected={cubes:.11,armorCubes:.24,skillCubes:.10,skillCard:.14,gear:.31,eternalRelic:.29};
+  assert.deepEqual(readLootRules(win(old)),{dropRates:{...expected,stone:.21},gearRule:'k=>gear[k].lv<=e.lv'});
+  assert.deepEqual(readLootRules(helper+win(modern,true)),{dropRates:{...expected,stone:.37},gearRule:'k=>gear[k].lv<=e.lv'});
+  assert.throws(()=>readLootRules(helper+win(stone('.19','stoneDropPick(e.lv,rng())','s.potions++'),true)),/Missing source rule: stone/);
+  assert.throws(()=>readLootRules(helper+win(modern+old,true)),/Ambiguous source rule: stone/);
+  assert.throws(()=>readLootRules(win(modern,true)),/Missing source rule: battleGearReward/);
+});

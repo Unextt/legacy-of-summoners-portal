@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import { loadGame } from './game-source.mjs';
+import { readLootRules } from './loot-rules.mjs';
 import { installSnapshot } from './snapshot.mjs';
 
 const [gameDir, destination, historyFile] = process.argv.slice(2);
@@ -67,24 +68,8 @@ const role = id => ({attack:'Атака',guard:'Защита',heal:'Лечени
 const zoneName = index => G.zones[index]?.name;
 const enemyName = id => G.enemies.find(e=>e.id===id)?.name;
 const dungeonsByEnemy = id => expose(G.dungeons).filter(d=>d.rooms.includes(id));
-const runtimeWin=engine.slice(engine.indexOf('function win('),engine.indexOf('function rollEnemyDamage('));
-const readRate=(expression,name)=>{
-  const raw=runtimeWin.match(expression)?.[1];
-  assert(raw!==undefined,'Missing source rule: '+name);
-  return Number(raw);
-};
-const dropRates={
-  cubes:readRate(/rng\(\)<(\.\d+)\|\|e\.boss\)\{s\.cubes/, 'attack cube'),
-  armorCubes:readRate(/rng\(\)<(\.\d+)\)\{s\.armorCubes/, 'armor cube'),
-  skillCubes:readRate(/rng\(\)<(\.\d+)\)\{s\.skillCubes/, 'skill cube'),
-  stone:readRate(/rng\(\)<(\.\d+)\)\{const st=Object\.keys\(stoneTypes\)/, 'stone'),
-  skillCard:readRate(/rng\(\)<(\.\d+)\)\{const keys=Object\.keys\(skills\)/, 'skill card'),
-  gear:readRate(/e\.boss\|\|rng\(\)<(\.\d+)\)\{const list=Object\.keys\(gear\)/, 'equipment'),
-  eternalRelic:readRate(/e\.id==='eternalTrialBoss'&&rng\(\)<(\.\d+)\?'eternal_relic'/,'eternal relic')
-};
-const rule=runtimeWin.match(/const list=Object\.keys\(gear\)\.filter\((k=>[^;]+)\);const (?:k|legacy)=e\.id/);
-assert(rule,'Missing equipment drop pool');
-const gearPool=(enemy)=>dropPool(enemy,rule[1]);
+const {dropRates,gearRule}=readLootRules(engine);
+const gearPool=enemy=>dropPool(enemy,gearRule);
 
 async function releases() {
   const files = ['RELEASE_V0122_RC1.md','V0.14_HANDOFF.md',...(await readdir(join(game,'docs'))).filter(f=>/^(?:V0\d+[-_](?:RELEASE|LIVING-WORLD|UI10-RC1)|R14_RC2_RELEASE)\.md$/.test(f)).map(f=>'docs/'+f)];

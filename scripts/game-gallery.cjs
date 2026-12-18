@@ -15,7 +15,7 @@ const screens=[['entry','entry'],['battle','combat'],['inventory','inventory'],[
   await fs.mkdir(destination,{recursive:true});
   const browser=await chromium.launch(launch);
   try{
-    const context=await browser.newContext({...devices['iPhone 16'],viewport:{width:393,height:852},deviceScaleFactor:1,serviceWorkers:'block',reducedMotion:'reduce'});
+    const context=await browser.newContext({...devices['iPhone 16'],viewport:{width:393,height:852},deviceScaleFactor:1,locale:'ru-RU',serviceWorkers:'block',reducedMotion:'reduce'});
     try{
       const failures=[], errors=[];
       await context.route('**/*',async request=>{
